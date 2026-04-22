@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Прирост по неделям</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600;800&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c12;
+    --surface: #12151f;
+    --card: #171b28;
+    --border: #1e2436;
+    --accent: #00e5c3;
+    --accent2: #7b5cf0;
+    --accent3: #f0635c;
+    --accent4: #f5a623;
+    --text: #e8eaf0;
+    --muted: #5a6080;
+    --positive: #00e5a0;
+    --negative: #f0635c;
+    --neutral: #7b8ab0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    padding: 32px 24px;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 20% 0%, rgba(0,229,195,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 100%, rgba(123,92,240,0.07) 0%, transparent 60%);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  header h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 800;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 0.75rem;
+    margin-top: 6px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .metric-selector {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+  }
+
+  .metric-btn {
+    padding: 8px 18px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+
+  .metric-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .metric-btn.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Main grid */
+  .managers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    max-width: 1300px;
+    margin: 0 auto 40px;
+  }
+
+  .manager-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+
+  .manager-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--manager-color);
+    opacity: 0.8;
+  }
+
+  .manager-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--manager-color);
+  }
+
+  .manager-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--manager-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 800;
+    font-size: 0.9rem;
+    color: #000;
+    flex-shrink: 0;
+  }
+
+  .manager-name {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    letter-spacing: -0.01em;
+  }
+
+  .weeks-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .week-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .week-label {
+    font-size: 0.62rem;
+    color: var(--muted);
+    width: 70px;
+    flex-shrink: 0;
+    line-height: 1.3;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 22px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    background: var(--manager-color);
+    opacity: 0.85;
+    transition: width 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+    position: relative;
+  }
+
+  .bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 50%;
+    background: rgba(255,255,255,0.15);
+    border-radius: 6px 6px 0 0;
+  }
+
+  .bar-value {
+    font-size: 0.7rem;
+    font-weight: 600;
+    width: 58px;
+    text-align: right;
+    flex-shrink: 0;
+    letter-spacing: -0.02em;
+  }
+
+  .delta-badge {
+    font-size: 0.62rem;
+    padding: 2px 7px;
+    border-radius: 100px;
+    font-weight: 600;
+    width: 58px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .delta-pos { background: rgba(0,229,160,0.12); color: var(--positive); }
+  .delta-neg { background: rgba(240,99,92,0.12); color: var(--negative); }
+  .delta-neu { background: rgba(90,96,128,0.12); color: var(--neutral); }
+
+  /* Summary table */
+  .summary-section {
+    max-width: 1300px;
+    margin: 0 auto 40px;
+  }
+
+  .section-title {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    padding-left: 4px;
+  }
+
+  .summary-table {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .st-row {
+    display: grid;
+    grid-template-columns: 140px repeat(3, 1fr) repeat(3, 90px);
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .st-row:last-child { border-bottom: none; }
+
+  .st-row.header {
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .st-row:not(.header):hover { background: rgba(255,255,255,0.02); }
+
+  .st-cell { font-size: 0.78rem; }
+  .st-cell.num { text-align: right; font-weight: 500; }
+  .st-cell.name {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--manager-color);
+    flex-shrink: 0;
+  }
+
+  .growth-cell {
+    text-align: right;
+    font-weight: 700;
+    font-size: 0.8rem;
+  }
+
+  .g-pos { color: var(--positive); }
+  .g-neg { color: var(--negative); }
+
+  .arrow { font-size: 0.65rem; }
+
+  /* Sparklines */
+  .sparkline-section {
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+
+  .spark-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .spark-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+
+  .spark-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .spark-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .spark-total {
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  svg.spark { width: 100%; height: 60px; }
+
+  @media (max-width: 600px) {
+    .st-row { grid-template-columns: 100px 1fr 1fr 70px; }
+    .st-cell.hide-mobile { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Динамика по неделям</h1>
+  <p>02.04 — 19.04.2026 · арк + поиск · суммы в рублях</p>
+</header>
+
+<div class="metric-selector">
+  <button class="metric-btn active" onclick="setMetric('revenue')">Выручка</button>
+  <button class="metric-btn" onclick="setMetric('margin')">Маржа</button>
+  <button class="metric-btn" onclick="setMetric('profit')">Прибыль</button>
+  <button class="metric-btn" onclick="setMetric('romi')">ROMI</button>
+  <button class="metric-btn" onclick="setMetric('clicks')">Клики</button>
+  <button class="metric-btn" onclick="setMetric('spend')">Траты</button>
+</div>
+
+<div class="managers-grid" id="managersGrid"></div>
+
+<div class="summary-section">
+  <div class="section-title">Прирост неделя к неделе (норм. по дням: 5 / 5 / 7)</div>
+  <div class="summary-table" id="summaryTable"></div>
+</div>
+
+<div class="sparkline-section" style="margin-top:32px">
+  <div class="section-title">Тренды (итого)</div>
+  <div class="spark-grid" id="sparkGrid"></div>
+</div>
+
+<script>
+const COLORS = {
+  'Артём': '#00e5c3',
+  'Бекнур': '#7b5cf0',
+  'Жангир': '#f5a623',
+  'Серик': '#f0635c',
+  'Итого': '#5a9ef0'
+};
+
+const WEEKS = ['02.04–06.04', '09.04–13.04', '13.04–19.04'];
+// Количество рабочих дней в каждом периоде
+const DAYS = [5, 5, 7];
+
+// Data: [week1, week2, week3] for each manager (Итого - overall)
+const DATA = {
+  revenue: {
+    'Артём':  [6925056, 5475025, 8070363],
+    'Бекнур': [2232576, 1672371, 2313891],
+    'Жангир': [2087155, 1859529, 2262224],
+    'Серик':  [2355013, 1636937, 2656294],
+    'Итого':  [13599800, 10643862, 15302771],
+  },
+  margin: {
+    'Артём':  [2826300, 2226355, 3321478],
+    'Бекнур': [885650,  675216,  941509],
+    'Жангир': [843489,  748227,  924931],
+    'Серик':  [960153,  668980, 1077190],
+    'Итого':  [5515592, 4318778, 6265108],
+  },
+  profit: {
+    'Артём':  [1193277,  795631, 1613066],
+    'Бекнур': [343611,   220204,  431713],
+    'Жангир': [229550,   235081,  397097],
+    'Серик':  [245148,   169599,  446508],
+    'Итого':  [2011587, 1420515, 2888383],
+  },
+  romi: {
+    'Артём':  [73.07, 55.61, 94.42],
+    'Бекнур': [63.39, 48.40, 84.68],
+    'Жангир': [37.39, 45.81, 75.23],
+    'Серик':  [34.29, 33.96, 70.80],
+    'Итого':  [67.41, 49.01, 85.54],
+  },
+  clicks: {
+    'Артём':  [220185, 170837, 214962],
+    'Бекнур': [57281,  46493,  57361],
+    'Жангир': [66021,  56273,  59191],
+    'Серик':  [73442,  53344,  70868],
+    'Итого':  [416929, 326947, 402382],
+  },
+  spend: {
+    'Артём':  [1959627, 1716869, 2050095],
+    'Бекнур': [650447,  546014,  611756],
+    'Жангир': [736726,  615776,  633401],
+    'Серик':  [858006,  599257,  756818],
+    'Итого':  [4204806, 3477916, 4052070],
+  },
+};
+
+const LABELS = {
+  revenue: { label: 'Выручка', fmt: v => '₽' + (v/1e6).toFixed(2) + 'M' },
+  margin:  { label: 'Маржа',   fmt: v => '₽' + (v/1e6).toFixed(2) + 'M' },
+  profit:  { label: 'Прибыль', fmt: v => '₽' + (v/1e6).toFixed(2) + 'M' },
+  romi:    { label: 'ROMI',    fmt: v => v.toFixed(1) + '%' },
+  clicks:  { label: 'Клики',   fmt: v => (v/1e3).toFixed(1) + 'K' },
+  spend:   { label: 'Траты',   fmt: v => '₽' + (v/1e6).toFixed(2) + 'M' },
+};
+
+let currentMetric = 'revenue';
+
+// Приросты с учётом длины периода (нормализация к среднему в день)
+function delta(a, b, daysA, daysB) {
+  if (!a || !daysA || !daysB) return null;
+  const dailyA = a / daysA;
+  const dailyB = b / daysB;
+  return ((dailyB - dailyA) / dailyA * 100);
+}
+
+function fmtDelta(d) {
+  if (d === null) return '—';
+  return (d >= 0 ? '+' : '') + d.toFixed(1) + '%';
+}
+
+function renderManagers() {
+  const grid = document.getElementById('managersGrid');
+  const { fmt } = LABELS[currentMetric];
+  const data = DATA[currentMetric];
+  const managers = ['Артём', 'Бекнур', 'Жангир', 'Серик'];
+
+  // Find max value for bar scaling
+  const allVals = managers.flatMap(m => data[m]);
+  const maxVal = Math.max(...allVals);
+
+  grid.innerHTML = managers.map(m => {
+    const color = COLORS[m];
+    const vals = data[m];
+    return `
+    <div class="manager-card" style="--manager-color:${color}">
+      <div class="manager-header">
+        <div class="avatar">${m[0]}</div>
+        <div class="manager-name">${m}</div>
+      </div>
+      <div class="weeks-container">
+        ${vals.map((v, i) => {
+          const pct = Math.max(4, (v / maxVal) * 100);
+          const d = i > 0 ? delta(vals[i-1], v, DAYS[i-1], DAYS[i]) : null;
+          const cls = d === null ? 'delta-neu' : d >= 0 ? 'delta-pos' : 'delta-neg';
+          return `
+          <div class="week-row">
+            <div class="week-label">${WEEKS[i]}</div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%"></div>
+            </div>
+            <div class="bar-value" style="color:${color}">${fmt(v)}</div>
+            <div class="delta-badge ${cls}">${fmtDelta(d)}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderSummary() {
+  const table = document.getElementById('summaryTable');
+  const { fmt } = LABELS[currentMetric];
+  const data = DATA[currentMetric];
+  const managers = ['Артём', 'Бекнур', 'Жангир', 'Серик', 'Итого'];
+
+  const header = `
+  <div class="st-row header">
+    <div class="st-cell">Менеджер</div>
+    <div class="st-cell num">02.04–06.04</div>
+    <div class="st-cell num">09.04–13.04</div>
+    <div class="st-cell num">13.04–19.04</div>
+    <div class="st-cell num hide-mobile">Δ W2/W1</div>
+    <div class="st-cell num hide-mobile">Δ W3/W2</div>
+    <div class="st-cell num">Δ W3/W1</div>
+  </div>`;
+
+  const rows = managers.map(m => {
+    const color = COLORS[m];
+    const v = data[m];
+    const d1 = delta(v[0], v[1], DAYS[0], DAYS[1]);
+    const d2 = delta(v[1], v[2], DAYS[1], DAYS[2]);
+    const d3 = delta(v[0], v[2], DAYS[0], DAYS[2]);
+    const gc = d => d >= 0 ? 'g-pos' : 'g-neg';
+    const arrow = d => d >= 0 ? '↑' : '↓';
+    return `
+    <div class="st-row" style="--manager-color:${color}">
+      <div class="st-cell name"><span class="dot"></span>${m}</div>
+      <div class="st-cell num">${fmt(v[0])}</div>
+      <div class="st-cell num">${fmt(v[1])}</div>
+      <div class="st-cell num">${fmt(v[2])}</div>
+      <div class="st-cell growth-cell ${gc(d1)} hide-mobile"><span class="arrow">${arrow(d1)}</span> ${fmtDelta(d1)}</div>
+      <div class="st-cell growth-cell ${gc(d2)} hide-mobile"><span class="arrow">${arrow(d2)}</span> ${fmtDelta(d2)}</div>
+      <div class="st-cell growth-cell ${gc(d3)}"><span class="arrow">${arrow(d3)}</span> ${fmtDelta(d3)}</div>
+    </div>`;
+  }).join('');
+
+  table.innerHTML = header + rows;
+}
+
+function renderSparks() {
+  const grid = document.getElementById('sparkGrid');
+  const metrics = Object.keys(DATA);
+  grid.innerHTML = metrics.map(metric => {
+    const { label, fmt } = LABELS[metric];
+    const vals = DATA[metric]['Итого'];
+    const max = Math.max(...vals);
+    const min = Math.min(...vals);
+    const H = 60, W = 240, pad = 10;
+    const pts = vals.map((v, i) => {
+      const x = pad + (i / (vals.length - 1)) * (W - pad*2);
+      const y = H - pad - ((v - min) / (max - min || 1)) * (H - pad*2);
+      return [x, y];
+    });
+    const path = pts.map((p,i) => (i===0?'M':'L') + p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    const areaPath = path + ` L${pts[pts.length-1][0].toFixed(1)},${H} L${pts[0][0].toFixed(1)},${H} Z`;
+    const color = '#00e5c3';
+    const d3 = delta(vals[0], vals[2], DAYS[0], DAYS[2]);
+    const cls = d3 >= 0 ? 'g-pos' : 'g-neg';
+    return `
+    <div class="spark-card">
+      <div class="spark-header">
+        <span class="spark-title">${label}</span>
+        <span class="spark-total growth-cell ${cls}" style="font-size:0.75rem;font-weight:700">${fmtDelta(d3)} за период</span>
+      </div>
+      <svg class="spark" viewBox="0 0 240 60">
+        <defs>
+          <linearGradient id="sg_${metric}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${color}" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="${color}" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <path d="${areaPath}" fill="url(#sg_${metric})"/>
+        <path d="${path}" stroke="${color}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        ${pts.map((p,i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${color}" opacity="0.9"/>`).join('')}
+        ${pts.map((p,i) => `<text x="${p[0].toFixed(1)}" y="${(p[1]-8).toFixed(1)}" text-anchor="middle" fill="#9ab" font-size="8" font-family="JetBrains Mono">${fmt(vals[i])}</text>`).join('')}
+      </svg>
+      <div style="display:flex;justify-content:space-between;margin-top:6px">
+        ${WEEKS.map(w => `<span style="font-size:0.58rem;color:var(--muted)">${w}</span>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setMetric(m) {
+  currentMetric = m;
+  document.querySelectorAll('.metric-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  renderManagers();
+  renderSummary();
+}
+
+renderManagers();
+renderSummary();
+renderSparks();
+</script>
+</body>
+</html>
