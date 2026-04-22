@@ -88,6 +88,26 @@
     font-weight: 600;
   }
 
+  .type-btn {
+    padding: 8px 22px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .type-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  .type-btn.active {
+    background: var(--accent2);
+    color: #fff;
+    border-color: var(--accent2);
+  }
+
   /* Main grid */
   .managers-grid {
     display: grid;
@@ -347,12 +367,18 @@
 </header>
 
 <div class="metric-selector">
-  <button class="metric-btn active" onclick="setMetric('revenue')">Выручка</button>
-  <button class="metric-btn" onclick="setMetric('margin')">Маржа</button>
-  <button class="metric-btn" onclick="setMetric('profit')">Прибыль</button>
-  <button class="metric-btn" onclick="setMetric('romi')">ROMI</button>
-  <button class="metric-btn" onclick="setMetric('clicks')">Клики</button>
-  <button class="metric-btn" onclick="setMetric('spend')">Траты</button>
+  <button class="metric-btn active" onclick="setMetric('revenue', this)">Выручка</button>
+  <button class="metric-btn" onclick="setMetric('margin', this)">Маржа</button>
+  <button class="metric-btn" onclick="setMetric('profit', this)">Прибыль</button>
+  <button class="metric-btn" onclick="setMetric('romi', this)">ROMI</button>
+  <button class="metric-btn" onclick="setMetric('clicks', this)">Клики</button>
+  <button class="metric-btn" onclick="setMetric('spend', this)">Траты</button>
+</div>
+
+<div class="metric-selector" style="margin-bottom:28px">
+  <button class="type-btn active" onclick="setType('итого', this)" style="border-color:#5a9ef0;color:#5a9ef0">Итого</button>
+  <button class="type-btn" onclick="setType('арк', this)" style="">АРК</button>
+  <button class="type-btn" onclick="setType('поиск', this)" style="">Поиск</button>
 </div>
 
 <div class="managers-grid" id="managersGrid"></div>
@@ -377,8 +403,318 @@ const COLORS = {
 };
 
 const WEEKS = ['02.04–06.04', '09.04–13.04', '13.04–19.04'];
-// Количество рабочих дней в каждом периоде
 const DAYS = [5, 5, 7];
+
+// Данные по типам РК: арк / поиск / итого
+const DATA_BY_TYPE = {
+  арк: {
+    revenue: {
+      'Артём':  [3996014, 3161310, 4358698],
+      'Бекнур': [1431843, 883372,  1079070],
+      'Жангир': [1021728, 913132,  1068568],
+      'Серик':  [1079935, 764785,  1188534],
+      'Итого':  [7529520, 5722598, 7694869],
+    },
+    margin: {
+      'Артём':  [1628238, 1285345, 1796937],
+      'Бекнур': [564467,  359987,  444771],
+      'Жангир': [409949,  369593,  437200],
+      'Серик':  [442422,  311172,  487050],
+      'Итого':  [3045075, 2326096, 3165958],
+    },
+    profit: {
+      'Артём':  [807067,  679561,  1077965],
+      'Бекнур': [304157,  225051,  267744],
+      'Жангир': [143786,  200776,  274225],
+      'Серик':  [180712,  148323,  294594],
+      'Итого':  [1435722, 1253712, 1914529],
+    },
+    romi: {
+      'Артём':  [98.28, 112.18, 149.93],
+      'Бекнур': [116.84, 166.78, 151.25],
+      'Жангир': [54.02, 118.93, 168.26],
+      'Серик':  [69.05, 91.08, 153.07],
+      'Итого':  [89.21, 116.91, 152.99],
+    },
+    clicks: {
+      'Артём':  [139053, 99344,  121147],
+      'Бекнур': [35046,  22002,  29387],
+      'Жангир': [36145,  27338,  27753],
+      'Серик':  [34433,  25415,  30290],
+      'Итого':  [244677, 174099, 208577],
+    },
+    spend: {
+      'Артём':  [985406,  726940,  862766],
+      'Бекнур': [312371,  161923,  212432],
+      'Жангир': [319395,  202580,  195570],
+      'Серик':  [314052,  195418,  230947],
+      'Итого':  [1931224, 1286861, 1501715],
+    },
+  },
+  поиск: {
+    revenue: {
+      'Артём':  [2929042, 2313715, 3711665],
+      'Бекнур': [800733,  788999,  1234821],
+      'Жангир': [1065427, 946397,  1193656],
+      'Серик':  [1275079, 872152,  1467760],
+      'Итого':  [6070280, 4921263, 7607902],
+    },
+    margin: {
+      'Артём':  [1198062, 941010,  1524541],
+      'Бекнур': [321184,  315229,  496738],
+      'Жангир': [433540,  378635,  487731],
+      'Серик':  [517731,  357808,  590139],
+      'Итого':  [2470516, 1992682, 3099150],
+    },
+    profit: {
+      'Артём':  [386211,  116069,  535100],
+      'Бекнур': [39454,   -4847,   163968],
+      'Жангир': [85764,   34305,   122872],
+      'Серик':  [64436,   21276,   151914],
+      'Итого':  [575865,  166803,  973854],
+    },
+    romi: {
+      'Артём':  [47.57, 14.07, 54.08],
+      'Бекнур': [14.00, -1.51, 49.27],
+      'Жангир': [24.66, 9.96,  33.68],
+      'Серик':  [14.22, 6.32,  34.67],
+      'Итого':  [30.39, 9.14,  45.82],
+    },
+    clicks: {
+      'Артём':  [81132,  71493,  93815],
+      'Бекнур': [22235,  24491,  27974],
+      'Жангир': [29876,  28935,  31438],
+      'Серик':  [39009,  27929,  40578],
+      'Итого':  [172252, 152848, 193805],
+    },
+    spend: {
+      'Артём':  [974221,  989929,  1187329],
+      'Бекнур': [338076,  384091,  399324],
+      'Жангир': [417331,  413196,  437831],
+      'Серик':  [543954,  403839,  525871],
+      'Итого':  [2273582, 2191055, 2550355],
+    },
+  },
+  итого: {
+    revenue: {
+      'Артём':  [6925056, 5475025, 8070363],
+      'Бекнур': [2232576, 1672371, 2313891],
+      'Жангир': [2087155, 1859529, 2262224],
+      'Серик':  [2355013, 1636937, 2656294],
+      'Итого':  [13599800, 10643862, 15302771],
+    },
+    margin: {
+      'Артём':  [2826300, 2226355, 3321478],
+      'Бекнур': [885650,  675216,  941509],
+      'Жангир': [843489,  748227,  924931],
+      'Серик':  [960153,  668980, 1077190],
+      'Итого':  [5515592, 4318778, 6265108],
+    },
+    profit: {
+      'Артём':  [1193277,  795631, 1613066],
+      'Бекнур': [343611,   220204,  431713],
+      'Жангир': [229550,   235081,  397097],
+      'Серик':  [245148,   169599,  446508],
+      'Итого':  [2011587, 1420515, 2888383],
+    },
+    romi: {
+      'Артём':  [73.07, 55.61, 94.42],
+      'Бекнур': [63.39, 48.40, 84.68],
+      'Жангир': [37.39, 45.81, 75.23],
+      'Серик':  [34.29, 33.96, 70.80],
+      'Итого':  [67.41, 49.01, 85.54],
+    },
+    clicks: {
+      'Артём':  [220185, 170837, 214962],
+      'Бекнур': [57281,  46493,  57361],
+      'Жангир': [66021,  56273,  59191],
+      'Серик':  [73442,  53344,  70868],
+      'Итого':  [416929, 326947, 402382],
+    },
+    spend: {
+      'Артём':  [1959627, 1716869, 2050095],
+      'Бекнур': [650447,  546014,  611756],
+      'Жангир': [736726,  615776,  633401],
+      'Серик':  [858006,  599257,  756818],
+      'Итого':  [4204806, 3477916, 4052070],
+    },
+  },
+};
+
+const LABELS = {
+  revenue: { label: 'Выручка', fmt: v => '₽' + (v/1e6).toFixed(2) + 'M' },
+  margin:  { label: 'Маржа',   fmt: v => '₽' + (v/1e6).toFixed(2) + 'M' },
+  profit:  { label: 'Прибыль', fmt: v => '₽' + (v/1e6).toFixed(2) + 'M' },
+  romi:    { label: 'ROMI',    fmt: v => v.toFixed(1) + '%' },
+  clicks:  { label: 'Клики',   fmt: v => (v/1e3).toFixed(1) + 'K' },
+  spend:   { label: 'Траты',   fmt: v => '₽' + (v/1e6).toFixed(2) + 'M' },
+};
+
+let currentMetric = 'revenue';
+let currentType = 'итого';
+
+function getData() {
+  return DATA_BY_TYPE[currentType];
+}
+
+// Приросты с учётом длины периода (нормализация к среднему в день)
+function delta(a, b, daysA, daysB) {
+  if (a === null || a === undefined || !daysA || !daysB) return null;
+  const dailyA = a / daysA;
+  const dailyB = b / daysB;
+  if (dailyA === 0) return null;
+  return ((dailyB - dailyA) / Math.abs(dailyA) * 100);
+}
+
+function fmtDelta(d) {
+  if (d === null) return '—';
+  return (d >= 0 ? '+' : '') + d.toFixed(1) + '%';
+}
+
+function renderManagers() {
+  const grid = document.getElementById('managersGrid');
+  const { fmt } = LABELS[currentMetric];
+  const data = getData()[currentMetric];
+  const managers = ['Артём', 'Бекнур', 'Жангир', 'Серик'];
+
+  const allVals = managers.flatMap(m => data[m]);
+  const maxVal = Math.max(...allVals);
+
+  grid.innerHTML = managers.map(m => {
+    const color = COLORS[m];
+    const vals = data[m];
+    return `
+    <div class="manager-card" style="--manager-color:${color}">
+      <div class="manager-header">
+        <div class="avatar">${m[0]}</div>
+        <div class="manager-name">${m}</div>
+      </div>
+      <div class="weeks-container">
+        ${vals.map((v, i) => {
+          const pct = Math.max(4, (Math.abs(v) / maxVal) * 100);
+          const d = i > 0 ? delta(vals[i-1], v, DAYS[i-1], DAYS[i]) : null;
+          const cls = d === null ? 'delta-neu' : d >= 0 ? 'delta-pos' : 'delta-neg';
+          return `
+          <div class="week-row">
+            <div class="week-label">${WEEKS[i]}</div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%"></div>
+            </div>
+            <div class="bar-value" style="color:${color}">${fmt(v)}</div>
+            <div class="delta-badge ${cls}">${fmtDelta(d)}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderSummary() {
+  const table = document.getElementById('summaryTable');
+  const { fmt } = LABELS[currentMetric];
+  const data = getData()[currentMetric];
+  const managers = ['Артём', 'Бекнур', 'Жангир', 'Серик', 'Итого'];
+
+  const header = `
+  <div class="st-row header">
+    <div class="st-cell">Менеджер</div>
+    <div class="st-cell num">02.04–06.04</div>
+    <div class="st-cell num">09.04–13.04</div>
+    <div class="st-cell num">13.04–19.04</div>
+    <div class="st-cell num hide-mobile">Δ W2/W1</div>
+    <div class="st-cell num hide-mobile">Δ W3/W2</div>
+    <div class="st-cell num">Δ W3/W1</div>
+  </div>`;
+
+  const rows = managers.map(m => {
+    const color = COLORS[m];
+    const v = data[m];
+    const d1 = delta(v[0], v[1], DAYS[0], DAYS[1]);
+    const d2 = delta(v[1], v[2], DAYS[1], DAYS[2]);
+    const d3 = delta(v[0], v[2], DAYS[0], DAYS[2]);
+    const gc = d => d !== null && d >= 0 ? 'g-pos' : 'g-neg';
+    const arrow = d => d !== null && d >= 0 ? '↑' : '↓';
+    return `
+    <div class="st-row" style="--manager-color:${color}">
+      <div class="st-cell name"><span class="dot"></span>${m}</div>
+      <div class="st-cell num">${fmt(v[0])}</div>
+      <div class="st-cell num">${fmt(v[1])}</div>
+      <div class="st-cell num">${fmt(v[2])}</div>
+      <div class="st-cell growth-cell ${gc(d1)} hide-mobile"><span class="arrow">${arrow(d1)}</span> ${fmtDelta(d1)}</div>
+      <div class="st-cell growth-cell ${gc(d2)} hide-mobile"><span class="arrow">${arrow(d2)}</span> ${fmtDelta(d2)}</div>
+      <div class="st-cell growth-cell ${gc(d3)}"><span class="arrow">${arrow(d3)}</span> ${fmtDelta(d3)}</div>
+    </div>`;
+  }).join('');
+
+  table.innerHTML = header + rows;
+}
+
+function renderSparks() {
+  const grid = document.getElementById('sparkGrid');
+  const metrics = Object.keys(LABELS);
+  const data = getData();
+  grid.innerHTML = metrics.map(metric => {
+    const { label, fmt } = LABELS[metric];
+    const vals = data[metric]['Итого'];
+    const max = Math.max(...vals);
+    const min = Math.min(...vals);
+    const H = 60, W = 240, pad = 10;
+    const pts = vals.map((v, i) => {
+      const x = pad + (i / (vals.length - 1)) * (W - pad*2);
+      const y = H - pad - ((v - min) / (max - min || 1)) * (H - pad*2);
+      return [x, y];
+    });
+    const path = pts.map((p,i) => (i===0?'M':'L') + p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    const areaPath = path + ` L${pts[pts.length-1][0].toFixed(1)},${H} L${pts[0][0].toFixed(1)},${H} Z`;
+    const color = '#00e5c3';
+    const d3 = delta(vals[0], vals[2], DAYS[0], DAYS[2]);
+    const cls = d3 !== null && d3 >= 0 ? 'g-pos' : 'g-neg';
+    return `
+    <div class="spark-card">
+      <div class="spark-header">
+        <span class="spark-title">${label}</span>
+        <span class="spark-total growth-cell ${cls}" style="font-size:0.75rem;font-weight:700">${fmtDelta(d3)} за период</span>
+      </div>
+      <svg class="spark" viewBox="0 0 240 60">
+        <defs>
+          <linearGradient id="sg_${metric}_${currentType}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${color}" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="${color}" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <path d="${areaPath}" fill="url(#sg_${metric}_${currentType})"/>
+        <path d="${path}" stroke="${color}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        ${pts.map((p,i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${color}" opacity="0.9"/>`).join('')}
+        ${pts.map((p,i) => `<text x="${p[0].toFixed(1)}" y="${(p[1]-8).toFixed(1)}" text-anchor="middle" fill="#9ab" font-size="8" font-family="JetBrains Mono">${fmt(vals[i])}</text>`).join('')}
+      </svg>
+      <div style="display:flex;justify-content:space-between;margin-top:6px">
+        ${WEEKS.map(w => `<span style="font-size:0.58rem;color:var(--muted)">${w}</span>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setMetric(m, el) {
+  currentMetric = m;
+  document.querySelectorAll('.metric-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderManagers();
+  renderSummary();
+}
+
+function setType(t, el) {
+  currentType = t;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderManagers();
+  renderSummary();
+  renderSparks();
+}
+
+renderManagers();
+renderSummary();
+renderSparks();
+</script>
 
 // Data: [week1, week2, week3] for each manager (Итого - overall)
 const DATA = {
